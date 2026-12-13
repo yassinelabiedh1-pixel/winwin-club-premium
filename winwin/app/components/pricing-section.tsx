@@ -14,15 +14,53 @@ import {
   daysPasses,
   firstVisitRates,
   formatPrice,
+  formatUnitPrice,
   lowestPrice,
   monthlyPasses,
+  pricePerHour,
   regularRates,
+  usualsPasses,
+  USUALS_VALIDITY,
   type MonthlyPass,
   type Tier,
 } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 
-type PlanVariant = "monthly" | "days" | "hourly";
+type PlanVariant = "monthly" | "days" | "hourly" | "usuals";
+
+type CardTheme = {
+  card: string;
+  strong: string;
+  muted: string;
+  rows: string;
+  button: string;
+};
+
+const lightTheme = {
+  card: "border-neutral-200 bg-white",
+  strong: "text-neutral-950",
+  muted: "text-neutral-500",
+  rows: "divide-neutral-100 border-neutral-100",
+};
+
+const cardThemes: Record<PlanVariant, CardTheme> = {
+  monthly: { ...lightTheme, button: "bg-[#121829] text-white" },
+  days: { ...lightTheme, button: "bg-[#7C2314] text-white" },
+  hourly: {
+    card: "border-neutral-800 bg-[#121829]",
+    strong: "text-white",
+    muted: "text-neutral-400",
+    rows: "divide-white/10 border-white/10",
+    button: "bg-white text-[#121829]",
+  },
+  usuals: {
+    card: "border-[#7C2314] bg-[#7C2314]",
+    strong: "text-white",
+    muted: "text-white/75",
+    rows: "divide-white/15 border-white/15",
+    button: "bg-white text-[#7C2314]",
+  },
+};
 
 const FLIP_MS = 700;
 const IMAGE_CYCLE_MS = 4000;
@@ -75,6 +113,20 @@ function getPreview(variant: PlanVariant, tier: Tier): PreviewContent {
         id: pass.id,
         label: pass.name,
         detail: `Valid for ${pass.validity}`,
+        price: pass.prices[tier],
+      })),
+    };
+  }
+
+  if (variant === "usuals") {
+    return {
+      title: "Usuals Pass",
+      description: `The freedom of hourly, the value of a pack. Valid for ${USUALS_VALIDITY}.`,
+      lowest: lowestPrice(usualsPasses, tier),
+      rows: usualsPasses.map((pass) => ({
+        id: pass.id,
+        label: pass.name,
+        detail: `${formatUnitPrice(pricePerHour(pass, tier))} per hour`,
         price: pass.prices[tier],
       })),
     };
@@ -149,7 +201,7 @@ function CardImageCarousel({
         alt={image.alt}
         fill
         className="object-cover [backface-visibility:hidden]"
-        sizes="(max-width: 768px) 100vw, 33vw"
+        sizes="(max-width: 768px) 100vw, (max-width: 1280px) 50vw, 25vw"
       />
 
       <div
@@ -176,39 +228,27 @@ function PreviewBody({
   preview: PreviewContent;
   variant: PlanVariant;
 }) {
-  const isDark = variant === "hourly";
+  const theme = cardThemes[variant];
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col p-6">
+    <div className="flex h-full min-h-0 flex-1 flex-col p-6 xl:p-5">
       <h3
-        className={cn(
-          "text-base font-bold",
-          isDark ? "text-white" : "text-neutral-950"
-        )}
+        className={cn("text-base font-bold", theme.strong)}
       >
         {preview.title}
       </h3>
       <p
-        className={cn(
-          "mt-1 text-sm",
-          isDark ? "text-neutral-400" : "text-neutral-500"
-        )}
+        className={cn("mt-1 text-sm", theme.muted)}
       >
         {preview.description}
       </p>
 
       <p
-        className={cn(
-          "mt-4 text-sm",
-          isDark ? "text-neutral-400" : "text-neutral-500"
-        )}
+        className={cn("mt-4 text-sm", theme.muted)}
       >
         From{" "}
         <span
-          className={cn(
-            "text-2xl font-bold tracking-tight",
-            isDark ? "text-white" : "text-neutral-950"
-          )}
+          className={cn("text-2xl font-bold tracking-tight", theme.strong)}
         >
           {formatPrice(preview.lowest)}
         </span>
@@ -218,9 +258,7 @@ function PreviewBody({
       <ul
         className={cn(
           "mt-4 mb-6 flex flex-1 flex-col divide-y border-t",
-          isDark
-            ? "divide-white/10 border-white/10"
-            : "divide-neutral-100 border-neutral-100"
+          theme.rows
         )}
       >
         {preview.rows.map((row) => (
@@ -230,18 +268,12 @@ function PreviewBody({
           >
             <div className="min-w-0 flex-1">
               <p
-                className={cn(
-                  "text-[13px] font-semibold",
-                  isDark ? "text-white" : "text-neutral-950"
-                )}
+                className={cn("text-[13px] font-semibold", theme.strong)}
               >
                 {row.label}
               </p>
               <p
-                className={cn(
-                  "text-xs",
-                  isDark ? "text-neutral-400" : "text-neutral-500"
-                )}
+                className={cn("text-xs", theme.muted)}
               >
                 {row.detail}
               </p>
@@ -252,10 +284,7 @@ function PreviewBody({
               )}
             </div>
             <span
-              className={cn(
-                "shrink-0 text-sm font-semibold",
-                isDark ? "text-white" : "text-neutral-950"
-              )}
+              className={cn("shrink-0 text-sm font-semibold", theme.strong)}
             >
               {formatPrice(row.price)}
             </span>
@@ -269,9 +298,7 @@ function PreviewBody({
         rel="noopener noreferrer"
         className={cn(
           "mt-auto block w-full rounded-md py-3 text-center text-sm font-semibold transition hover:opacity-90",
-          variant === "monthly" && "bg-[#121829] text-white",
-          variant === "days" && "bg-[#7C2314] text-white",
-          isDark && "bg-white text-[#121829]"
+          theme.button
         )}
       >
         Book Now
@@ -289,15 +316,13 @@ function CardFace({
   tier: Tier;
   carousel?: { activeIndex: number; progress: number };
 }) {
-  const isDark = variant === "hourly";
+  const theme = cardThemes[variant];
 
   return (
     <div
       className={cn(
         "flex h-full flex-col overflow-hidden rounded-lg border",
-        isDark
-          ? "border-neutral-800 bg-[#121829]"
-          : "border-neutral-200 bg-white"
+        theme.card
       )}
     >
       {carousel && (
@@ -382,7 +407,7 @@ export function PricingSection() {
           />
         </ScrollReveal>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:items-stretch xl:grid-cols-4 xl:gap-5">
           <ScrollReveal delay={0.05}>
             <PricingFlipCard tier={tier} variant="monthly" flipMs={flipMs} />
           </ScrollReveal>
@@ -391,6 +416,9 @@ export function PricingSection() {
           </ScrollReveal>
           <ScrollReveal delay={0.19}>
             <PricingFlipCard tier={tier} variant="hourly" flipMs={flipMs} />
+          </ScrollReveal>
+          <ScrollReveal delay={0.26}>
+            <PricingFlipCard tier={tier} variant="usuals" flipMs={flipMs} />
           </ScrollReveal>
         </div>
 

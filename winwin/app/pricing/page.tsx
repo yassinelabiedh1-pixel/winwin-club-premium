@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Pricing",
   alternates: { canonical: "/pricing" },
   description:
-    "Monthly, days and hourly passes at Winwin CLUB, with Professional and Student prices in Tunisian dinars.",
+    "Monthly, days, hourly and Usuals passes at Winwin CLUB, with Professional and Student prices in Tunisian dinars.",
 };
 
 export default function PricingPage() {

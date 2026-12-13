@@ -15,10 +15,14 @@ import {
   dayTicks,
   firstVisitRates,
   formatPrice,
+  formatUnitPrice,
   lowestPrice,
   monthlyPasses,
   pricePerDay,
+  pricePerHour,
   regularRates,
+  usualsPasses,
+  USUALS_VALIDITY,
   type HourlyRate,
   type Tier,
 } from "@/lib/pricing";
@@ -36,6 +40,7 @@ const sectionLinks = [
   { href: "#monthly", label: "Monthly" },
   { href: "#days", label: "Days Pack" },
   { href: "#hourly", label: "Hourly" },
+  { href: "#usuals", label: "Usuals" },
 ];
 
 const tierOptions: { value: Tier; label: string }[] = [
@@ -44,10 +49,6 @@ const tierOptions: { value: Tier; label: string }[] = [
 ];
 
 const rowWithMiddleGrid = "md:grid-cols-[minmax(0,1fr)_220px_130px] md:gap-8";
-
-function formatPerDay(amount: number) {
-  return `${Number.isInteger(amount) ? amount : amount.toFixed(1)} DT`;
-}
 
 function AnimatedPrice({
   amount,
@@ -134,6 +135,12 @@ function PricingHero({ tier }: { tier: Tier }) {
       text: "Pay according to how long you stay",
       amount: lowestPrice(allHourlyRates, tier),
     },
+    {
+      href: "#usuals",
+      title: "Usuals",
+      text: "A pack of hours, used at your own pace",
+      amount: lowestPrice(usualsPasses, tier),
+    },
   ];
 
   return (
@@ -166,7 +173,7 @@ function PricingHero({ tier }: { tier: Tier }) {
 
         <ScrollReveal
           delay={0.1}
-          className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3"
+          className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
           {overview.map((item) => (
             <a
@@ -268,6 +275,12 @@ function PassFinder({ tier }: { tier: Tier }) {
       answer: "Hourly Passes",
       href: "#hourly",
       price: `From ${formatPrice(lowestPrice(allHourlyRates, tier))}`,
+    },
+    {
+      need: "I drop in often, for a few hours each time",
+      answer: "Usuals Pass",
+      href: "#usuals",
+      price: `From ${formatPrice(lowestPrice(usualsPasses, tier))}`,
     },
   ];
 
@@ -466,7 +479,7 @@ function DaysSection({ tier }: { tier: Tier }) {
               </p>
             </div>
             <p className="col-span-2 row-start-2 text-sm text-neutral-500 md:col-span-1 md:row-start-auto">
-              {formatPerDay(pricePerDay(pass, tier))} per day
+              {formatUnitPrice(pricePerDay(pass, tier))} per day
             </p>
             <RowPrice
               amount={pass.prices[tier]}
@@ -533,6 +546,42 @@ function HourlySection({ tier }: { tier: Tier }) {
           tier={tier}
         />
       </div>
+    </PricingCategory>
+  );
+}
+
+function UsualsSection({ tier }: { tier: Tier }) {
+  return (
+    <PricingCategory
+      id="usuals"
+      title="Usuals Pass"
+      description="For the familiar faces. Buy a pack of hours upfront and use them at your own pace. The bigger the pack, the less each hour costs."
+    >
+      <ul className="divide-y divide-neutral-200 border-t border-neutral-200">
+        {usualsPasses.map((pass) => (
+          <li
+            key={pass.id}
+            className={cn(
+              "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-5",
+              rowWithMiddleGrid
+            )}
+          >
+            <div className="min-w-0">
+              <h3 className="font-semibold text-neutral-950">{pass.name}</h3>
+              <p className="mt-0.5 text-sm text-neutral-500">
+                Valid for {USUALS_VALIDITY}
+              </p>
+            </div>
+            <p className="col-span-2 row-start-2 text-sm text-neutral-500 md:col-span-1 md:row-start-auto">
+              {formatUnitPrice(pricePerHour(pass, tier))} per hour
+            </p>
+            <RowPrice
+              amount={pass.prices[tier]}
+              saving={studentSaving(pass.prices, tier)}
+            />
+          </li>
+        ))}
+      </ul>
     </PricingCategory>
   );
 }
@@ -616,6 +665,7 @@ export function PricingPageContent() {
         <MonthlySection tier={tier} />
         <DaysSection tier={tier} />
         <HourlySection tier={tier} />
+        <UsualsSection tier={tier} />
         <GoodToKnowSection />
         <PricingCta />
       </div>

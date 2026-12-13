@@ -25,6 +25,13 @@ export type HourlyRate = {
   prices: Prices;
 };
 
+export type HoursPass = {
+  id: string;
+  name: string;
+  hours: number;
+  prices: Prices;
+};
+
 // The timeline runs from 8am to closing at 2am, 18 hours.
 const AFTERNOON_START = 28; // 1pm
 const EVENING_START = 50; // 5pm
@@ -130,8 +137,38 @@ export const regularRates: HourlyRate[] = [
   },
 ];
 
+/** How long every Usuals Pass lasts, whatever its size. */
+export const USUALS_VALIDITY = "3 months";
+
+/** The Usuals Pass: hours bought upfront, at one price for everyone. */
+export const usualsPasses: HoursPass[] = [
+  {
+    id: "50-hours",
+    name: "50 Hours",
+    hours: 50,
+    prices: { pro: 90, student: 90 },
+  },
+  {
+    id: "20-hours",
+    name: "20 Hours",
+    hours: 20,
+    prices: { pro: 44, student: 44 },
+  },
+  {
+    id: "10-hours",
+    name: "10 Hours",
+    hours: 10,
+    prices: { pro: 24, student: 24 },
+  },
+];
+
 export function formatPrice(amount: number) {
   return `${amount} DT`;
+}
+
+/** A price per day or per hour, which may need a decimal. */
+export function formatUnitPrice(amount: number) {
+  return `${Number.isInteger(amount) ? amount : amount.toFixed(1)} DT`;
 }
 
 export function lowestPrice(items: { prices: Prices }[], tier: Tier) {
@@ -140,4 +177,8 @@ export function lowestPrice(items: { prices: Prices }[], tier: Tier) {
 
 export function pricePerDay(pass: DaysPass, tier: Tier) {
   return pass.prices[tier] / pass.days;
+}
+
+export function pricePerHour(pass: HoursPass, tier: Tier) {
+  return pass.prices[tier] / pass.hours;
 }
